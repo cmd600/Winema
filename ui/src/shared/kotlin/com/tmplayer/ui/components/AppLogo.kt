@@ -13,6 +13,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.Layout
@@ -20,6 +22,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
@@ -30,9 +33,9 @@ import androidx.compose.ui.unit.sp
 import com.tmplayer.ui.theme.Tone
 
 /**
- * The player mark as a vector, in its own colours: the same five paths as Android's
- * `res/drawable/ic_logo.xml`, for the places that have no Android resources (the desktop's window
- * icon and its sign in pane). Drawn with `Image`, never `Icon`, which would tint it flat.
+ * The app's mark as a vector, in its own colours: a white w with the accent dot on the black tile,
+ * for the places that have no Android resources (the desktop's window icon and its sign in pane).
+ * Drawn with `Image`, never `Icon`, which would tint it flat.
  */
 object AppLogo {
 
@@ -44,11 +47,9 @@ object AppLogo {
             viewportWidth = 1024f,
             viewportHeight = 1024f,
         ).apply {
-            layer(0xFF1E1E28, TILE)
-            layer(0xFF0E0E12, SCREEN)
-            layer(0xFF3A3A46, TRACK)
-            layer(0xFF2AABEE, PROGRESS)
-            layer(0xFFEDEDF2, PLAYHEAD_AND_TRIANGLE)
+            layer(0xFF000000, TILE)
+            stroked(0xFFFFFFFF, W, STROKE)
+            layer(0xFF2BB8E6, DOT)
         }.build()
     }
 
@@ -56,23 +57,22 @@ object AppLogo {
         addPath(PathParser().parsePathString(data).toNodes(), fill = SolidColor(Color(argb)))
     }
 
-    private const val TILE =
-        "M960 1002.666667H64a42.666667 42.666667 0 0 1-42.666667-42.666667V64a42.666667 42.666667 0 0 1 " +
-            "42.666667-42.666667h896a42.666667 42.666667 0 0 1 42.666667 42.666667v896a42.666667 " +
-            "42.666667 0 0 1-42.666667 42.666667z"
-    private const val SCREEN = "M184 64h656a120 120 0 0 1 120 120v442.666667a120 120 0 0 1-120 120H184a120 120 0 0 1-120-120V184a120 120 0 0 1 120-120z"
-    private const val TRACK =
-        "M896 896H597.333333a21.333333 21.333333 0 1 1 0-42.666667h298.666667a21.333333 21.333333 0 1 1 " +
-            "0 42.666667z"
-    private const val PROGRESS =
-        "M661.333333 896H128a21.333333 21.333333 0 1 1 0-42.666667h533.333333a21.333333 21.333333 0 1 1 " +
-            "0 42.666667z"
-    private const val PLAYHEAD_AND_TRIANGLE =
-        "M640 960c-47.04 0-85.333333-38.293333-85.333333-85.333333s38.293333-85.333333 85.333333-85.333334 " +
-            "85.333333 38.293333 85.333333 85.333334-38.293333 85.333333-85.333333 85.333333zM426.666667 " +
-            "554.666667a21.269333 21.269333 0 0 1-21.333334-21.333334V277.333333a21.333333 21.333333 0 0 1 " +
-            "33.173334-17.749333l192 128a21.333333 21.333333 0 0 1 0 35.498667l-192 128A21.333333 21.333333 " +
-            "0 0 1 426.666667 554.666667z"
+    private fun ImageVector.Builder.stroked(argb: Long, data: String, width: Float) {
+        addPath(
+            PathParser().parsePathString(data).toNodes(),
+            stroke = SolidColor(Color(argb)),
+            strokeLineWidth = width,
+            strokeLineCap = StrokeCap.Butt,
+            strokeLineJoin = StrokeJoin.Miter,
+        )
+    }
+
+    /** The 108 unit mark scaled to this canvas, so both the icon and the app draw the same shape. */
+    private const val STROKE = 80f
+
+    private const val TILE = "M0 0 H1024 V1024 H0 Z"
+    private const val W = "M284,436 L346,626 L417,493 L488,626 L550,436"
+    private const val DOT = "M586 616 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0"
 }
 
 /**
@@ -95,6 +95,12 @@ fun BrandBadge(modifier: Modifier = Modifier) {
             .padding(horizontal = 6.dp, vertical = 1.dp),
     )
 }
+
+/**
+ * The family the wordmark is set in, provided by the app that has the font as a resource. Null
+ * keeps the system's, which is what a tree without the font gets.
+ */
+val LocalBrandFamily = staticCompositionLocalOf<FontFamily?> { null }
 
 /**
  * The app's name beside its mark. A brand, never translated, and set in lower case with the
@@ -171,6 +177,7 @@ fun BrandLockup(
                         fontSize = size.name,
                         lineHeight = size.name * 1.2f,
                         fontWeight = FontWeight.SemiBold,
+                        fontFamily = LocalBrandFamily.current,
                     ),
                     color = color,
                     maxLines = 1,
