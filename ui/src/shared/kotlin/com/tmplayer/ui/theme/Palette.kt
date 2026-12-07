@@ -124,16 +124,16 @@ object TmSchemes {
      * Dark.
      *
      * Every role Material components read is set, so no card, chip or sheet falls back to
-     * Compose's lavender defaults. The hue is Telegram's, because that is what the app is: a
-     * Telegram client, and it stays in the accent roles. The neutrals (the background, the
-     * surface steps, the outline and the text) have most of their chroma taken out, so the ground
-     * is a deep, nearly hueless dark and the artwork on it supplies the colour, the way a cinema
-     * app's does. Muted text is 9.3:1 on the background and 8.6:1 on [Tone.surface].
+     * Compose's lavender defaults. The hue is Winema's own cyan, kept in the accent roles only,
+     * so the mark and the controls are one family. The neutrals (the background, the surface
+     * steps, the outline and the text) have all their chroma taken out, so the ground is a deep,
+     * hueless near black and the artwork on it supplies the colour, the way a cinema app's does.
+     * Muted text is 9.3:1 on the background and 8.6:1 on [Tone.surface].
      */
     val Dark: ColorScheme = darkColorScheme(
-        primary = Color(0xFF79D0F5),
-        onPrimary = Color(0xFF003546),
-        primaryContainer = Color(0xFF004D64),
+        primary = Color(0xFF2BB8E6),
+        onPrimary = Color(0xFF00212B),
+        primaryContainer = Color(0xFF004A5E),
         onPrimaryContainer = Color(0xFFBEE9FF),
         inversePrimary = Color(0xFF00677F),
         secondary = Color(0xFFB4CAD6),
@@ -148,9 +148,9 @@ object TmSchemes {
         onError = Color(0xFF690005),
         errorContainer = Color(0xFF93000A),
         onErrorContainer = Color(0xFFFFDAD6),
-        background = Color(0xFF0C0E10),
+        background = Color(0xFF0B0B0D),
         onBackground = Color(0xFFF2F4F5),
-        surface = Color(0xFF0C0E10),
+        surface = Color(0xFF0B0B0D),
         onSurface = Color(0xFFF2F4F5),
         surfaceVariant = Color(0xFF40484C),
         onSurfaceVariant = Color(0xFFAEB5BB),
@@ -160,7 +160,7 @@ object TmSchemes {
         surfaceContainerHigh = Color(0xFF23272A),
         surfaceContainerHighest = Color(0xFF2D3134),
         surfaceBright = Color(0xFF33373A),
-        surfaceDim = Color(0xFF0C0E10),
+        surfaceDim = Color(0xFF0B0B0D),
         outline = Color(0xFF8A9297),
         outlineVariant = Color(0xFF2E3337),
         inverseSurface = Color(0xFFDEE3E7),
@@ -260,7 +260,7 @@ fun ColorScheme.withAccent(accent: Accent, dark: Boolean): ColorScheme {
 }
 
 /**
- * The accents other than Telegram blue, whose roles are [TmSchemes.Dark] and [TmSchemes.Light]
+ * The accents other than the default cyan, whose roles are [TmSchemes.Dark] and [TmSchemes.Light]
  * themselves.
  *
  * Built as Material 3 tonal palettes are, from a seed's hue with CIELAB lightness as the tone: in
@@ -478,7 +478,7 @@ fun TmMaterialTheme(
     dark: Boolean,
     /** Dark on a true black ground ([TmSchemes.Black]); only with [dark]. */
     black: Boolean = false,
-    /** The accent colour, Telegram blue unless the viewer picked another. */
+    /** The accent colour, Winema's cyan unless the viewer picked another. */
     accent: Accent = Accent.Default,
     /** The viewer's own colour as ARGB, used when [accent] is [Accent.Custom]. */
     customAccent: Int? = null,
