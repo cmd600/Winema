@@ -5,30 +5,19 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <!--
-      Every shape below is kept inside a circle of radius 31 around the centre of the 108 unit
-      canvas. A circular or pill launcher mask only guarantees the middle 66 units, and the
-      Android 12 splash screen is tighter still at roughly the middle 65, so anything further out
-      than that comes back to the user with a corner sliced off. The old mark drew the whole
-      player tile edge to edge and lost its corners in both places; the tile is now the background
-      layer's job, and the foreground carries only the screen, the play triangle and the progress
-      bar that the mark has always been about.
+    The mark alone, kept inside a circle of radius 31 around the centre of the 108 unit canvas: a
+    circular or pill mask only guarantees the middle 66 units and the Android 12 splash is tighter
+    still. The w is one stroked polyline with round caps and joins, which is how the mark's own
+    letterform behaves at the ends; the dot sits at the baseline to its right.
     -->
     <path
-        android:fillColor="#3A3A46"
-        android:pathData="M36,33 H72 A5,5 0 0 1 77,38 V60 A5,5 0 0 1 72,65 H36 A5,5 0 0 1 31,60 V38 A5,5 0 0 1 36,33 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="8.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M30,46 L36.5,66 L44,52 L51.5,66 L58,46" />
     <path
-        android:fillColor="#0E0E12"
-        android:pathData="M36,34.5 H72 A3.5,3.5 0 0 1 75.5,38 V60 A3.5,3.5 0 0 1 72,63.5 H36 A3.5,3.5 0 0 1 32.5,60 V38 A3.5,3.5 0 0 1 36,34.5 Z" />
-    <path
-        android:fillColor="#EDEDF2"
-        android:pathData="M48,40.5 L65,49 L48,57.5 Z" />
-    <path
-        android:fillColor="#2AABEE"
-        android:pathData="M36.5,70 H55.5 A2.5,2.5 0 0 1 55.5,75 H36.5 A2.5,2.5 0 0 1 36.5,70 Z" />
-    <path
-        android:fillColor="#3A3A46"
-        android:pathData="M66.5,70 H71.5 A2.5,2.5 0 0 1 71.5,75 H66.5 A2.5,2.5 0 0 1 66.5,70 Z" />
-    <path
-        android:fillColor="#EDEDF2"
-        android:pathData="M56.5,72.5 A5.5,5.5 0 1 1 67.5,72.5 A5.5,5.5 0 1 1 56.5,72.5 Z" />
+        android:fillColor="#2BB8E6"
+        android:pathData="M61.8,65 A4.2,4.2 0 1 1 70.2,65 A4.2,4.2 0 1 1 61.8,65 Z" />
 </vector>
