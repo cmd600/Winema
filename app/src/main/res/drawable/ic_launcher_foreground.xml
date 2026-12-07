@@ -7,15 +7,15 @@
     <!--
     The mark alone, kept inside a circle of radius 31 around the centre of the 108 unit canvas: a
     circular or pill mask only guarantees the middle 66 units and the Android 12 splash is tighter
-    still. The w is one stroked polyline with round caps and joins, which is how the mark's own
-    letterform behaves at the ends; the dot sits at the baseline to its right.
+    still. The w is one stroked polyline with flat caps and mitred joints, which is how the
+    wordmark's own letterform ends; the dot sits at the baseline to its right.
     -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
         android:strokeWidth="8.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
+        android:strokeLineCap="butt"
+        android:strokeLineJoin="miter"
         android:pathData="M30,46 L36.5,66 L44,52 L51.5,66 L58,46" />
     <path
         android:fillColor="#2BB8E6"
