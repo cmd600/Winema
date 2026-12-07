@@ -1812,13 +1812,15 @@ internal fun brandFadeOf(firstIndex: Int, scrollOffsetPx: Int, roomPx: Float): F
 /** The height the name takes in the list when it has faded away, so the rows under it do not jump. */
 private val BRAND_ROOM = BRAND_TOP + 32.dp + 4.dp
 
-/** The mark and "TMPlayer" at the top of a phone's Home, in the colours for art over the carousel. */
+/** The wordmark alone at the top of a phone's Home, in the colours for art over the carousel. */
 @Composable
 internal fun PhoneHomeBrand(modifier: Modifier, onArt: Boolean, fade: () -> Float = { 1f }) {
     com.tmplayer.ui.components.BrandLockup(
         modifier.graphicsLayer { alpha = fade() },
         layout = com.tmplayer.ui.components.BrandLayout.Row,
         color = if (onArt) Tone.onArt else Tone.text,
+        // Home's header is the word alone: the mark would only repeat the dot.
+        mark = {},
     )
 }
 
