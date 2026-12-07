@@ -79,6 +79,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import com.tmplayer.ui.components.liveMessage
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -86,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.tmplayer.R
 import com.tmplayer.data.HomeRow
 import com.tmplayer.data.HomeRows
 import com.tmplayer.data.WorkStatus
@@ -1815,13 +1819,23 @@ private val BRAND_ROOM = BRAND_TOP + 32.dp + 4.dp
 /** The wordmark alone at the top of a phone's Home, in the colours for art over the carousel. */
 @Composable
 internal fun PhoneHomeBrand(modifier: Modifier, onArt: Boolean, fade: () -> Float = { 1f }) {
-    com.tmplayer.ui.components.BrandLockup(
-        modifier.graphicsLayer { alpha = fade() },
-        layout = com.tmplayer.ui.components.BrandLayout.Row,
-        color = if (onArt) Tone.onArt else Tone.text,
-        // Home's header is the word alone: the mark would only repeat the dot.
-        mark = {},
-    )
+    CompositionLocalProvider(
+        com.tmplayer.ui.components.LocalBrandFamily provides FontFamily(
+            Font(
+                R.font.space_grotesk,
+                weight = FontWeight.Bold,
+                variationSettings = FontVariation.Settings(FontVariation.weight(700)),
+            ),
+        ),
+    ) {
+        com.tmplayer.ui.components.BrandLockup(
+            modifier.graphicsLayer { alpha = fade() },
+            layout = com.tmplayer.ui.components.BrandLayout.Row,
+            color = if (onArt) Tone.onArt else Tone.text,
+            // Home's header is the word alone: the mark would only repeat the dot.
+            mark = {},
+        )
+    }
 }
 
 /** How long after its work ends Home still puts the page back where the viewer left it. */
@@ -1849,7 +1863,7 @@ internal fun HoldPlaceWhileWorking(listState: androidx.compose.foundation.lazy.L
     }
     LaunchedEffect(listState) {
         var index = listState.firstVisibleItemIndex
-        var offset = listState.firstVisibleItemScrollOffset
+        var offset = listViewportOffset(listState)
         androidx.compose.runtime.snapshotFlow {
             Triple(listState.isScrollInProgress, listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
         }.collect { (moving, i, o) ->
@@ -1863,3 +1877,7 @@ internal fun HoldPlaceWhileWorking(listState: androidx.compose.foundation.lazy.L
         }
     }
 }
+
+/** The list's own first visible offset, read once for [HoldPlaceWhileWorking]. */
+private fun listViewportOffset(listState: androidx.compose.foundation.lazy.LazyListState): Int =
+    listState.firstVisibleItemScrollOffset
