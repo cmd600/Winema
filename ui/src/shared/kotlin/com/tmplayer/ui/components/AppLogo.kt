@@ -18,7 +18,10 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -93,8 +96,12 @@ fun BrandBadge(modifier: Modifier = Modifier) {
     )
 }
 
-/** The app's name beside its mark. A brand, never translated. */
-const val BRAND_NAME = "TMPlayer"
+/**
+ * The app's name beside its mark. A brand, never translated, and set in lower case with the
+ * mark's own accent dot at its foot: the dot is a span rather than a glyph of its own, so it
+ * keeps the name's baseline at every size.
+ */
+const val BRAND_NAME = "winema"
 
 /**
  * How large a [BrandLockup] is drawn: the mark's side, the name's type to go with it, and the
@@ -121,14 +128,15 @@ class BrandSize(val mark: Dp, val name: TextUnit, val gap: Dp) {
 enum class BrandLayout { Auto, Row, Stacked }
 
 /**
- * The mark and the name "TMPlayer" together, so whoever is looking knows which app this is
+ * The mark and the name "winema." together, so whoever is looking knows which app this is
  * (user, 2026-10-22): side by side when the row fits in the width given, otherwise the name
  * centred under the mark. [BrandBadge] ("Beta" in the browser) follows the name, under it when
  * even that line has no room. The name is never cut short.
  *
  * Read out once, as the name: the mark is the name's picture. [mark] replaces the drawn mark
- * (the start-up loader's [LogoMark]); it gets the side to draw at. [color] is the name's, for a
- * lockup over a picture ([com.tmplayer.ui.theme.Tone.onArt]).
+ * (the start-up loader's [LogoMark]); it gets the side to draw at, and an empty one leaves the
+ * name alone, which is what Home's own header does. [color] is the name's, for a lockup over a
+ * picture ([com.tmplayer.ui.theme.Tone.onArt]).
  */
 @Composable
 fun BrandLockup(
@@ -155,7 +163,10 @@ fun BrandLockup(
             },
             {
                 Text(
-                    BRAND_NAME,
+                    buildAnnotatedString {
+                        append(BRAND_NAME)
+                        withStyle(SpanStyle(color = Tone.accent)) { append(".") }
+                    },
                     style = MaterialTheme.typography.titleLarge.copy(
                         fontSize = size.name,
                         lineHeight = size.name * 1.2f,
