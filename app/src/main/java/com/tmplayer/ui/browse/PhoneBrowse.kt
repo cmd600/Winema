@@ -95,15 +95,8 @@ internal fun PhoneBrowse(
     tab: BrowseSection,
     account: Account?,
     pane: @Composable (BrowseSection) -> Unit,
-    /**
-     * What pulling a page down does: refresh Home, or the chat list; null for a page with
-     * nothing to fetch again. The same refresh is the account menu's Refresh row, F5 and Ctrl+R, and
-     * the screen reader's "Refresh" action (WP-40); a lone floating button would read like a mistake.
-     */
     refreshOf: (BrowseSection) -> (() -> Unit)? = { null },
-    /** Whether that refresh is still fetching, so the spinner stays until it is done. */
     refreshingOf: (BrowseSection) -> Boolean = { false },
-    /** What the page's asked refresh is doing, for the status line under the title ([AskedRefresh]). */
     refreshStatusOf: (BrowseSection) -> WorkStatus = { WorkStatus.Idle },
     countOf: (BrowseSection) -> Int,
     actions: (@Composable RowScope.() -> Unit)?,
@@ -134,18 +127,13 @@ internal fun PhoneBrowse(
     val scope = rememberCoroutineScope()
     val reduced = rememberReducedMotion() || Motion.reduced
 
-    // Read only inside the search page's own lambda and in effects, so a letter typed or a page of
-    // results redraws the search page, not the whole browser behind it.
     val searchState by search.state.collectAsState()
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var searchText by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     var savedFilters by rememberSaveable { mutableStateOf("") }
     val searchList = rememberLazyListState()
-    // The Chats page comes back on the chip it was left on, a folder or one of Telegram's filters.
     var lastChats by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(tab) { if (tab.onChatsPage) lastChats = BrowseSection.encode(tab) }
-    // The search starts fresh after the app was away for more than two minutes, and when this state
-    // was restored into a new process ([SearchLifetime]); a rotation or a quick switch keeps it.
     SearchFreshness {
         searchOpen = false
         searchText = TextFieldValue()
@@ -155,7 +143,6 @@ internal fun PhoneBrowse(
         search.type("")
     }
 
-    // Back after the process was stopped: the model is new, the saved filters are not.
     LaunchedEffect(Unit) {
         decodeFilters(savedFilters)?.let { (filters, sort) ->
             if (searchState.filters.isDefault) search.setFilters(filters)
@@ -166,7 +153,6 @@ internal fun PhoneBrowse(
         snapshotFlow { searchState.filters to searchState.sort }.collect { (filters, sort) -> savedFilters = encodeFilters(filters, sort) }
     }
     LaunchedEffect(Unit) { snapshotFlow { searchText.text }.collect { search.type(it) } }
-    // "Search all chats" from a chat whose listing matched nothing: the search page, on those words.
     val asked by SearchRequest.pending.collectAsState()
     LaunchedEffect(asked) {
         val text = SearchRequest.take() ?: return@LaunchedEffect
@@ -175,12 +161,10 @@ internal fun PhoneBrowse(
         searchOpen = true
     }
 
-    // What the local half of the search matches besides the chat listings already seen.
     val downloads by remember(settings) { settings.downloadHistory }.collectAsState(initial = emptyList())
     LaunchedEffect(continueWatching, watchLater, downloads) {
         search.alsoKnown = (continueWatching + downloads).map { it.toMediaItem() } + watchLater.map { it.toMediaItem() }
     }
-    // Which groups the search by topic name may ask, in the chat list's order (U14).
     LaunchedEffect(chats) { search.chatList = chats }
     val topicMemory = remember(settings) { settings.topicMemory() }
     val recent by remember(settings) { settings.recentSearches }.collectAsState(initial = emptyList())
@@ -191,8 +175,6 @@ internal fun PhoneBrowse(
     val titleOf: (Long) -> String = { id -> searchState.chats[id]?.title ?: chats.firstOrNull { it.id == id }?.title.orEmpty() }
     val openGroup: (ResultGroup) -> Unit = { group ->
         scope.launch {
-            // Deleted, or its chat left, since the search: say so, and the card goes. Answered at
-            // once with the Starting pill, and given up on after two seconds (the page opens).
             search.openResult(group.lead, com.tmplayer.data.GlobalSearch.titleOf(group), onGone = { onMessage(s.searchNoLongerThere) }) {
                 search.remember()
                 val series = if (group.isShow) {
@@ -208,8 +190,6 @@ internal fun PhoneBrowse(
             }
         }
     }
-    // Resume on a result with progress: the same still-there check and Starting pill as a tap,
-    // then the shell's own play (which carries on from the saved point).
     val playCopy: (ResultGroup, MediaItem) -> Unit = { group, copy ->
         scope.launch {
             search.openResult(copy, com.tmplayer.data.GlobalSearch.titleOf(group), onGone = { onMessage(s.searchNoLongerThere) }) {
@@ -223,9 +203,7 @@ internal fun PhoneBrowse(
         search.submit(heard)
     }
 
-    // The Chats half of the Home and Chats pager: the page itself, or the chip it was left on.
     val chatsSection = if (tab.onChatsPage) tab else chatsPageOf(lastChats)
-    // The pager while it is on screen, for the bar's highlight to follow a swipe.
     val pagerRef = remember { mutableStateOf<PagerState?>(null) }
     val barPosition: (() -> Float)? = if (swipePage(tab) != null) {
         remember(pagerRef, swipePage(tab)) {
@@ -239,13 +217,10 @@ internal fun PhoneBrowse(
     }
 
     val openSearch = {
-        // Back with the last query, all of it selected, so typing replaces it and the arrow keeps it.
         searchText = searchText.copy(selection = TextRange(0, searchText.text.length))
         searchOpen = true
     }
     TouchBrowseShell(
-        // The bar's own, for when no host above draws one (the screenshot fixture); in the app the
-        // host's bar is the one on screen, with the same destinations.
         nav = TouchNav(
             account = account,
             favoriteCount = favourites.size,
@@ -273,7 +248,6 @@ internal fun PhoneBrowse(
                 fieldModifier = field,
                 chats = chats,
                 favourites = favourites,
-                // A child's profile keeps no trail of what was looked for.
                 recentSearches = if (allowed != null || !keepsSearches) emptyList() else recent,
                 continueWatching = continueWatching,
                 continueArt = { record -> homeArt[SettingsStore.progressKey(record.chatId, record.messageId)] ?: record.toMediaItem() },
@@ -314,13 +288,11 @@ internal fun PhoneBrowse(
         },
         actions = actions,
         barPosition = barPosition,
-        // The account menu's Refresh row: what pulling this page down does (Home, the chat list).
         refresh = refreshOf(tab),
     ) {
         val order = remember(sections) { navGroups(sections).flatMap { it.entries }.filterIsInstance<NavEntry.Section>().map { it.section } }
         AnimatedContent(
             targetState = tab,
-            // Home and Chats are one pager, swiped between; only leaving it for another page fades.
             contentKey = { if (swipePage(it) != null) SWIPE_PAGES else it.navSection },
             transitionSpec = {
                 val from = order.indexOf(initialState.navSection)
@@ -343,6 +315,9 @@ internal fun PhoneBrowse(
                     refreshing = refreshingOf(section),
                     refreshStatus = refreshStatusOf(section),
                     pane = pane,
+                    onSearch = openSearch,
+                    onMenu = onOpenSettings,
+                    onDownloads = onOpenDownloads,
                 )
             }
             if (swipePage(page) != null) {
@@ -434,14 +409,8 @@ private fun HomeChatsPager(
     val target = swipePage(tab)
     LaunchedEffect(target) {
         if (target == null || target == pager.currentPage && pager.currentPageOffsetFraction == 0f) return@LaunchedEffect
-        // On the bar's own curve and time rather than the pager's default spring, which is soft
-        // enough at the start that a press seemed to wait before the page moved, and took about
-        // twice as long to settle.
         if (reduced) pager.scrollToPage(target) else pager.animateScrollToPage(target, animationSpec = Motion.standard(Motion.Normal))
     }
-    // The page beside the one on screen is composed a frame later, not in the same frame: coming
-    // back from Settings or a chat, the browser is built again, and building Home and Chats at
-    // once was most of the wait between the press and the first frame.
     var beside by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         withFrameNanos { }
@@ -450,7 +419,6 @@ private fun HomeChatsPager(
     val currentChats by rememberUpdatedState(chats)
     val settle by rememberUpdatedState(onSettle)
     LaunchedEffect(pager) {
-        // Not the page it starts on, which is the tab already.
         snapshotFlow { pager.settledPage }.drop(1).collect { settled -> settle(swipeSection(settled, currentChats)) }
     }
     HorizontalPager(
@@ -459,8 +427,6 @@ private fun HomeChatsPager(
         key = { it },
         modifier = Modifier.fillMaxSize(),
     ) { index ->
-        // Only the page on screen may scroll something into view: the Chats page beside Home
-        // bringing its chosen chip into view would turn the pager to it on launch.
         val onScreen by remember(index) { derivedStateOf { pager.settledPage == index } }
         CompositionLocalProvider(LocalPageOnScreen provides onScreen) {
             page(swipeSection(index, chats))
@@ -476,10 +442,10 @@ private fun HomeChatsPager(
 internal val LocalPageOnScreen = androidx.compose.runtime.compositionLocalOf { true }
 
 /**
- * One page of the phone's browser under its title. Home, Favourites and History keep the title
- * that slides away with the list and back on the first pull down, with the count under it.
- * The Chats page has its name pinned, from the start as Settings has it: it and the chips under it stay put
- * while the chat list scrolls beneath them.
+ * One page of the phone's browser under its title. Home keeps its own header (the menu, the word
+ * mark, search and the bell) and runs up under the status bar. The Chats page has its name pinned,
+ * from the start as Settings has it: it and the chips under it stay put while the chat list
+ * scrolls beneath them.
  */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
@@ -487,20 +453,18 @@ internal fun PhonePageFrame(
     section: BrowseSection,
     count: Int,
     refresh: (() -> Unit)?,
-    /** Whether [refresh] is still fetching. */
     refreshing: Boolean = false,
-    /** What the asked refresh is doing: the line's words ("Updating…", "Up to date", Telegram's wait). */
     refreshStatus: WorkStatus = WorkStatus.Idle,
     pane: @Composable (BrowseSection) -> Unit,
+    onSearch: () -> Unit = {},
+    onMenu: () -> Unit = {},
+    onDownloads: () -> Unit = {},
 ) {
     val s = LocalStrings.current
     val pinned = section.onChatsPage
     val scrollBehavior = if (pinned) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.enterAlwaysScrollBehavior()
     Scaffold(
-        // Home has no top bar to collapse: the behaviour's limit is never measured there, so it
-        // would take every drag for itself and the page would not scroll.
         modifier = (if (pinned || section.isHome) Modifier else Modifier.nestedScroll(scrollBehavior.nestedScrollConnection))
-            // TalkBack and Switch Access have no pull: the page offers Refresh as an action of its own (WP-40).
             .then(
                 if (refresh == null) {
                     Modifier
@@ -512,15 +476,14 @@ internal fun PhonePageFrame(
             ),
         topBar = {
             if (section.isHome) {
-                // No title: Home's featured carousel is the top of the page.
+                // The app's own bar: the menu, the word mark, search and the bell, and the account's
+                // picture at the end over this corner.
+                PhoneHomeHeader(onMenu = onMenu, onSearch = onSearch, onBell = onDownloads)
             } else if (pinned) {
-                // From the start, in the same bar and type as Settings' title.
-                // Choose chats at its end: add or remove chats in one tap from the list they fill.
                 TopAppBar(
                     title = { Text(s.browseTabChats, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     actions = {
                         com.tmplayer.ui.components.ChooseChatsButton(labelled = true)
-                        // The account's picture is the shell's, over this corner: its room, so nothing sits under it.
                         androidx.compose.foundation.layout.Spacer(Modifier.width(ACCOUNT_ROOM))
                     },
                 )
@@ -533,7 +496,6 @@ internal fun PhonePageFrame(
             }
         },
     ) { padding ->
-        // Home runs up under the status bar, and is told how far (LocalUnderStatusBar).
         val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
         val framePadding = if (section.isHome) {
             PaddingValues(
@@ -544,14 +506,12 @@ internal fun PhonePageFrame(
         } else {
             padding
         }
-        // Never less than the status bar's own height, whatever the Scaffold reports for a frame (an
-        // inset a closing sheet or dialog left unread, or one an ancestor consumed): the name and the
-        // carousel's top must not be drawn under the clock and the system icons.
         val statusBar = with(androidx.compose.ui.platform.LocalDensity.current) {
             androidx.compose.foundation.layout.WindowInsets.statusBarsIgnoringVisibility.getTop(this).toDp()
         }
-        val under = if (section.isHome) maxOf(padding.calculateTopPadding(), statusBar) else 0.dp
-        // The page's count under the title, where a phone's app bar puts a subtitle.
+        // Home's page runs under its own header: what it is told is the status bar and the bar
+        // together, so nothing is drawn behind either.
+        val under = if (section.isHome) statusBar + HEADER_HEIGHT else 0.dp
         androidx.compose.runtime.CompositionLocalProvider(LocalUnderStatusBar provides under) {
         Box(Modifier.fillMaxSize().padding(framePadding)) {
         Column(Modifier.fillMaxSize()) {
@@ -566,11 +526,7 @@ internal fun PhonePageFrame(
             if (refresh == null) {
                 pane(section)
             } else {
-                // TDLib answers through the list's own flow, so the spinner is a short
-                // acknowledgement rather than a wait on the fetch itself.
                 var pulling by remember { mutableStateOf(false) }
-                // Home says when its rows are back ([refreshingOf]): the spinner stays until then,
-                // or for the short acknowledgement at least, and at most [PULL_HOLD_MS].
                 val busy by androidx.compose.runtime.rememberUpdatedState(refreshing)
                 LaunchedEffect(pulling) {
                     if (pulling) {
@@ -587,7 +543,6 @@ internal fun PhonePageFrame(
                     onRefresh = { pulling = true; refresh() },
                     modifier = Modifier.fillMaxSize(),
                     state = pull,
-                    // On Home the spinner comes down below the status bar, not under it.
                     indicator = {
                         PullToRefreshDefaults.Indicator(
                             state = pull,
@@ -598,11 +553,6 @@ internal fun PhonePageFrame(
                 ) { pane(section) }
             }
         }
-        // The asked refresh's line floats over the page's top, so it never pushes a row; its own
-        // container keeps it legible over Home's carousel (WP-40, LS-02). On Home it stands below the
-        // row that holds the name and the account's picture, centred, so it never meets either; on a
-        // page with a title bar the page already starts under it. Kept composed while Idle so the
-        // "Up to date" badge can fade out (it draws nothing then).
         if (refresh != null) {
             val retry = androidx.compose.runtime.rememberUpdatedState(refresh)
             Box(
@@ -624,22 +574,21 @@ internal fun PhonePageFrame(
 }
 
 /**
- * How far the asked refresh's line stands from the top of the page's frame: on Home ([under] is the
- * status bar) below the header row of the name and the account's picture ([HOME_HEADER_ROW]) and a
- * gap; on a page with a title bar, a gap under that bar.
+ * How far the asked refresh's line stands from the top of the page's frame: on Home, under the
+ * header ([under] carries it) and a gap; on a page with a title bar, a gap under that bar.
  */
 internal fun refreshLineTop(under: androidx.compose.ui.unit.Dp): androidx.compose.ui.unit.Dp =
-    if (under > 0.dp) under + HOME_HEADER_ROW + 8.dp else 8.dp
+    if (under > 0.dp) under + 8.dp else 8.dp
 
-/** The top row of a phone's Home under the status bar: the account's picture (8 dp, its 48 dp target) and the name. */
+/** Kept for the pages that still measure a header row of their own. */
 internal val HOME_HEADER_ROW = 56.dp
 
 /** The test tag of the box that holds the asked refresh's line over a page. */
 internal const val REFRESH_LINE_TAG = "refresh-line"
 
 /**
- * How far a page without a title (Home on a phone, whose featured carousel is its top) runs up
- * under the status bar: the bar's height there, zero on every other page.
+ * How far a page without a title runs up under the status bar: the status bar and Home's own
+ * header there, zero on every other page.
  */
 internal val LocalUnderStatusBar = androidx.compose.runtime.compositionLocalOf { 0.dp }
 
@@ -659,5 +608,5 @@ private const val PULL_ACK_MS = 900L
 /** The longest the spinner waits on a refresh that says it is still fetching. */
 private const val PULL_HOLD_MS = 8_000L
 
-/** The room the shell's account picture takes at the top end of a page's title bar (its 48 dp target and the margin round it). */
+/** The room the shell's account picture takes at the top end of a page's title bar. */
 internal val ACCOUNT_ROOM = 60.dp
